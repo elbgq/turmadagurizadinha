@@ -541,11 +541,13 @@ a:hover {
    largura 100vw do .divisor-ondulado. */
 .banner-topo__imagem {
     display: block;
-    /* 100vw → 85vw (reunião de 19/11/2026: "muuuito ampliado"), centralizado
-       e na mesma proporção, sem cortar a arte. */
-    width: 85vw;
+    /* Reunião de 19/11/2026 ("muuuito ampliado"): primeiro reduzido para
+       85vw; em 23/11/2026 a própria arte foi refeita com os desenhos menores
+       e mais margem nas laterais, então volta para a largura toda (o céu e
+       o creme encostam nas bordas da tela, sem faixas do fundo do site). */
+    width: 100vw;
     height: auto;
-    margin: -2rem 0 0 calc(50% - 42.5vw);
+    margin: -2rem 0 0 calc(50% - 50vw);
 }
 
 /* Faixa amarela (divisoria.png) entre o banner e "Obras disponíveis",
