@@ -100,16 +100,20 @@ TermoGlossarioFormSet = inlineformset_factory(
 class PaginaQuemSomosForm(forms.ModelForm):
     class Meta:
         model = PaginaQuemSomos
+        # Títulos editáveis (*_titulo) desde 11/12/2026 — pedido da
+        # cliente ("Quem somos-Alterar.pdf"), junto com as informações
+        # da autora; por isso os textos de Missão/Visão ganharam caixas
+        # maiores (antes eram frases curtas do Manual de Marca).
         fields = [
-            "historia_texto", "historia_imagem",
-            "missao_texto", "missao_imagem",
-            "visao_texto", "visao_imagem",
-            "valores_imagem",
+            "historia_titulo", "historia_texto", "historia_imagem",
+            "missao_titulo", "missao_texto", "missao_imagem",
+            "visao_titulo", "visao_texto", "visao_imagem",
+            "valores_titulo", "valores_imagem",
         ]
         widgets = {
-            "historia_texto": forms.Textarea(attrs={"rows": 8}),
-            "missao_texto": forms.Textarea(attrs={"rows": 3}),
-            "visao_texto": forms.Textarea(attrs={"rows": 3}),
+            "historia_texto": forms.Textarea(attrs={"rows": 10}),
+            "missao_texto": forms.Textarea(attrs={"rows": 8}),
+            "visao_texto": forms.Textarea(attrs={"rows": 8}),
         }
 
 

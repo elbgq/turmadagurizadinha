@@ -36,7 +36,12 @@ class Obra(models.Model):
     capa = models.ImageField(
         upload_to="obras/capas/", blank=True, null=True,
         verbose_name="Imagem do card (Home)",
-        help_text="Aparece no card da obra na página inicial.",
+        help_text=(
+            "Aparece no card da obra na página inicial, exibida em "
+            "200 x 300 px (largura x altura) — envie a imagem nessa "
+            "proporção (em pé) para não haver cortes (pedido da cliente "
+            "em 11/12/2026)."
+        ),
     )
     imagem_pagina = models.ImageField(
         upload_to="obras/paginas/", blank=True, null=True,
@@ -182,28 +187,58 @@ class PaginaQuemSomos(models.Model):
     """
     Conteúdo da página "Quem somos" — história, missão, visão e a
     imagem que acompanha a seção "Valores" (os valores em si são a
-    lista ValorQuemSomos, abaixo). Modelo singleton: sempre há uma
+    lista ValorQuemSomos, abaixo). Desde 11/12/2026 cada seção tem
+    também um título editável (*_titulo), para a página poder trazer
+    as informações da autora. Modelo singleton: sempre há uma
     única linha, obtida via PaginaQuemSomos.objects.get_or_create()
     nas views (mesmo padrão de "configuração de página única").
     """
 
+    # Títulos das 4 seções, editáveis pela equipe editorial (pedido da
+    # cliente em 11/12/2026, "Quem somos-Alterar.pdf") — a página passou
+    # a trazer também as informações da autora, e cada seção pode ganhar
+    # o nome que a equipe quiser. Em branco, o template usa o título
+    # padrão (o mesmo que era fixo no HTML até então).
+    historia_titulo = models.CharField(
+        max_length=100, blank=True, default="História da Turma",
+        verbose_name="Título — 1ª seção",
+        help_text='Em branco, aparece "História da Turma".',
+    )
     historia_texto = models.TextField(
-        blank=True, verbose_name="Texto — História do Clube",
-        help_text="Um parágrafo por linha em branco, como no texto completo da obra.",
+        blank=True, verbose_name="Texto — 1ª seção",
+        help_text=(
+            "Um parágrafo por linha em branco, como no texto completo da obra. "
+            "Pode trazer a história da Turma ou a apresentação da autora."
+        ),
     )
     historia_imagem = models.ImageField(
         upload_to="institucional/quem_somos/", blank=True, null=True,
         verbose_name="Imagem — História do Clube",
+    )
+    missao_titulo = models.CharField(
+        max_length=100, blank=True, default="Missão",
+        verbose_name="Título — 2ª seção",
+        help_text='Em branco, aparece "Missão".',
     )
     missao_texto = models.TextField(blank=True, verbose_name="Texto — Missão")
     missao_imagem = models.ImageField(
         upload_to="institucional/quem_somos/", blank=True, null=True,
         verbose_name="Imagem — Missão",
     )
+    visao_titulo = models.CharField(
+        max_length=100, blank=True, default="Visão",
+        verbose_name="Título — 3ª seção",
+        help_text='Em branco, aparece "Visão".',
+    )
     visao_texto = models.TextField(blank=True, verbose_name="Texto — Visão")
     visao_imagem = models.ImageField(
         upload_to="institucional/quem_somos/", blank=True, null=True,
         verbose_name="Imagem — Visão",
+    )
+    valores_titulo = models.CharField(
+        max_length=100, blank=True, default="Valores",
+        verbose_name="Título — 4ª seção",
+        help_text='Em branco, aparece "Valores".',
     )
     valores_imagem = models.ImageField(
         upload_to="institucional/quem_somos/", blank=True, null=True,

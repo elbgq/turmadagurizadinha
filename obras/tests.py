@@ -1,6 +1,8 @@
+import re
 import shutil
 import tempfile
 
+from django.conf import settings
 from django.contrib.auth.models import Permission, User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -347,6 +349,58 @@ class ConteudoInstitucionalTests(TestCase):
         )
         pagina.refresh_from_db()
         self.assertIn("imagem", pagina.historia_imagem.name)
+
+    # -- ajustes de 11/12/2026: títulos editáveis e texto justificado -----
+
+    def test_quem_somos_mostra_titulos_padrao(self):
+        self.client.login(username="aluno-institucional", password="senha-teste-123")
+        resposta = self.client.get(reverse("obras:quem_somos"))
+        for titulo in ["História da Turma", "Missão", "Visão", "Valores"]:
+            self.assertContains(resposta, f"<h2>{titulo}</h2>", html=True)
+
+    def test_salvar_quem_somos_com_titulos_novos(self):
+        self.client.login(username="editor-institucional", password="senha-teste-123")
+        pagina = PaginaQuemSomos.objects.get(pk=1)
+        formset = ValorQuemSomosFormSet(instance=pagina)
+
+        dados = {
+            "historia_titulo": "Quem é a autora",
+            "historia_texto": "Sou Iolanda, natural de Agudo/RS.",
+            "missao_titulo": "Trajetória",
+            "missao_texto": pagina.missao_texto,
+            "visao_titulo": "Prêmios",
+            "visao_texto": pagina.visao_texto,
+            "valores_titulo": "",  # em branco: volta ao título padrão
+        }
+        dados.update(self._dados_management_form(formset))
+        dados.update(self._dados_formset_existente(formset, ["titulo", "tema", "texto", "ordem"]))
+        indice_extra = formset.total_form_count() - 1
+        dados[f"valores-{indice_extra}-ordem"] = "0"
+
+        resposta = self.client.post(reverse("obras:quem_somos_editar"), data=dados)
+        self.assertEqual(resposta.status_code, 302)
+        pagina.refresh_from_db()
+        self.assertEqual(pagina.historia_titulo, "Quem é a autora")
+        self.assertEqual(pagina.valores_titulo, "")
+
+        resposta = self.client.get(reverse("obras:quem_somos"))
+        for titulo in ["Quem é a autora", "Trajetória", "Prêmios", "Valores"]:
+            self.assertContains(resposta, f"<h2>{titulo}</h2>", html=True)
+        self.assertNotContains(resposta, "<h2>História da Turma</h2>", html=True)
+        self.assertContains(resposta, "Sou Iolanda, natural de Agudo/RS.")
+
+    def test_tela_de_edicao_tem_campos_de_titulo(self):
+        self.client.login(username="editor-institucional", password="senha-teste-123")
+        resposta = self.client.get(reverse("obras:quem_somos_editar"))
+        for campo in ["historia_titulo", "missao_titulo", "visao_titulo", "valores_titulo"]:
+            self.assertContains(resposta, f'name="{campo}"')
+
+    def test_css_justifica_quem_somos_e_a_turminha(self):
+        css = (settings.BASE_DIR / "static" / "css" / "base.css").read_text(encoding="utf-8")
+        blocos = re.findall(r"([^{}]+)\{([^}]*)\}", css)
+        seletores_justificados = " ".join(sel for sel, corpo in blocos if "text-align: justify" in corpo)
+        for seletor in [".quemsomos-card__texto p", ".quemsomos-valores__item p", ".turminha-card__texto p"]:
+            self.assertIn(seletor, seletores_justificados)
 
     def test_salvar_a_turminha_atualiza_personagem_e_permite_excluir(self):
         self.client.login(username="editor-institucional", password="senha-teste-123")
@@ -733,6 +787,19 @@ class ObraListaPublicaEBuscaTests(TestCase):
         )
         self.assertContains(resposta, "Lenda da Erva-Mate")
         self.assertNotContains(resposta, "Obra ainda não publicada")
+
+    # --- Card da Home: imagem em 200 x 300 px (cliente, 11/12/2026) ---
+
+    @override_settings(MEDIA_ROOT=TEMP_MEDIA)
+    def test_card_da_home_mostra_imagem_200x300_ou_quadro_vazio(self):
+        self.client.login(username="aluno-lista", password="senha-teste-123")
+        Obra.objects.create(
+            titulo="Obra com capa", slug="obra-com-capa", publicada=True,
+            capa=png_upload("capa.png"),
+        )
+        resposta = self.client.get(reverse("obras:home"))
+        self.assertContains(resposta, 'width="200" height="300"')
+        self.assertContains(resposta, "obra-card__sem-imagem")  # obras sem capa
 
     # --- Navbar ---
 

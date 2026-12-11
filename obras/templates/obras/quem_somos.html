@@ -8,7 +8,9 @@
 {# PaginaQuemSomos/ValorQuemSomos em obras/models.py e a tela #}
 {# /gerenciar/quem-somos/) — texto e imagens vêm do banco, não mais #}
 {# fixos no template. Semeado a partir do Manual de Marca "Turma da #}
-{# Gurizadinha" pela migration 0007. #}
+{# Gurizadinha" pela migration 0007. Títulos das seções editáveis desde #}
+{# 11/12/2026 (*_titulo; em branco = título padrão) e texto justificado #}
+{# (.quemsomos-card__texto em base.css), pedidos da cliente. #}
 {% if perms.obras.change_paginaquemsomos %}
     <p><a class="btn" href="{% url 'obras:quem_somos_editar' %}">Editar esta página</a></p>
 {% endif %}
@@ -17,11 +19,11 @@
     <div class="quemsomos-card">
         <div class="quemsomos-card__conteudo">
             <div class="quemsomos-card__texto">
-                <h2>História da Turma</h2>
+                <h2>{{ pagina.historia_titulo|default:"História da Turma" }}</h2>
                 {{ pagina.historia_texto|linebreaks }}
             </div>
             {% if pagina.historia_imagem %}
-                <img src="{{ pagina.historia_imagem.url }}" alt="História da Turma" class="quemsomos-card__personagem">
+                <img src="{{ pagina.historia_imagem.url }}" alt="{{ pagina.historia_titulo|default:"História da Turma" }}" class="quemsomos-card__personagem">
             {% endif %}
         </div>
     </div>
@@ -31,11 +33,11 @@
     <div class="quemsomos-card quemsomos-card--dupla">
         <div class="quemsomos-card__conteudo">
             <div class="quemsomos-card__texto">
-                <h2>Missão</h2>
+                <h2>{{ pagina.missao_titulo|default:"Missão" }}</h2>
                 {{ pagina.missao_texto|linebreaks }}
             </div>
             {% if pagina.missao_imagem %}
-                <img src="{{ pagina.missao_imagem.url }}" alt="Missão" class="quemsomos-card__personagem">
+                <img src="{{ pagina.missao_imagem.url }}" alt="{{ pagina.missao_titulo|default:"Missão" }}" class="quemsomos-card__personagem">
             {% endif %}
         </div>
     </div>
@@ -43,11 +45,11 @@
     <div class="quemsomos-card quemsomos-card--dupla">
         <div class="quemsomos-card__conteudo">
             <div class="quemsomos-card__texto">
-                <h2>Visão</h2>
+                <h2>{{ pagina.visao_titulo|default:"Visão" }}</h2>
                 {{ pagina.visao_texto|linebreaks }}
             </div>
             {% if pagina.visao_imagem %}
-                <img src="{{ pagina.visao_imagem.url }}" alt="Visão" class="quemsomos-card__personagem">
+                <img src="{{ pagina.visao_imagem.url }}" alt="{{ pagina.visao_titulo|default:"Visão" }}" class="quemsomos-card__personagem">
             {% endif %}
         </div>
     </div>
@@ -57,7 +59,7 @@
     <div class="quemsomos-card">
         <div class="quemsomos-card__conteudo">
             <div class="quemsomos-card__texto">
-                <h2>Valores</h2>
+                <h2>{{ pagina.valores_titulo|default:"Valores" }}</h2>
                 <div class="quemsomos-valores">
                     {% for valor in valores %}
                         <div class="quemsomos-valores__item">
@@ -68,7 +70,7 @@
                 </div>
             </div>
             {% if pagina.valores_imagem %}
-                <img src="{{ pagina.valores_imagem.url }}" alt="Valores" class="quemsomos-card__personagem">
+                <img src="{{ pagina.valores_imagem.url }}" alt="{{ pagina.valores_titulo|default:"Valores" }}" class="quemsomos-card__personagem">
             {% endif %}
         </div>
     </div>

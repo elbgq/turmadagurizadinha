@@ -603,17 +603,33 @@ a:hover {
     transform: translateY(-2px);
 }
 
+/* Imagem do card em 200 x 300 px (largura x altura), centralizada no
+   topo do card — pedido da cliente em 11/12/2026 ("Início - Obras.pdf").
+   Antes ocupava toda a largura do card com 230px de altura. Uma imagem
+   enviada em outra proporção é recortada (object-fit: cover) para
+   caber no quadro; em telas estreitas o quadro encolhe mantendo 2:3. */
 .obra-card__imagem {
-    height: 230px;
     flex-shrink: 0;
-    background: rgba(75, 87, 107, 0.12);
+    display: flex;
+    justify-content: center;
+    padding: 1rem 1rem 0;
 }
 
-.obra-card__imagem img {
-    width: 100%;
-    height: 100%;
+.obra-card__imagem img,
+.obra-card__sem-imagem {
+    width: 200px;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
     object-fit: cover;
     display: block;
+    border-radius: 16px;
+}
+
+/* Obra sem imagem: mantém o mesmo quadro 200 x 300, em cinza claro,
+   para os cards continuarem alinhados. */
+.obra-card__sem-imagem {
+    background: rgba(75, 87, 107, 0.12);
 }
 
 .obra-card__corpo {
@@ -880,6 +896,18 @@ a:hover {
 
 .quemsomos-card__texto h2 {
     margin-top: 0;
+}
+
+/* Texto justificado em "Quem somos" e "A Turminha" — pedido da cliente
+   em 11/12/2026 ("Texto Justificado.pdf"/"Quem somos-Alterar.pdf").
+   hyphens: auto (com lang="pt-br" no base.html) evita espaços grandes
+   entre as palavras nas colunas estreitas (cards lado a lado). */
+.quemsomos-card__texto p,
+.quemsomos-valores__item p,
+.turminha-card__texto p {
+    text-align: justify;
+    hyphens: auto;
+    -webkit-hyphens: auto;
 }
 
 .quemsomos-card__texto p {

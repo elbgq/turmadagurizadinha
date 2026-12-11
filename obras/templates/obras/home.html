@@ -34,8 +34,11 @@
     {% for obra in obras %}
         <article class="obra-card">
             <div class="obra-card__imagem">
+                {# Imagem em 200 x 300 px (pedido da cliente, 11/12/2026). #}
                 {% if obra.capa %}
-                    <img src="{{ obra.capa.url }}" alt="Capa de {{ obra.titulo }}">
+                    <img src="{{ obra.capa.url }}" alt="Capa de {{ obra.titulo }}" width="200" height="300">
+                {% else %}
+                    <span class="obra-card__sem-imagem"></span>
                 {% endif %}
             </div>
             <div class="obra-card__corpo">
