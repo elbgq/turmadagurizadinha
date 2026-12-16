@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Resumo — {{ obra.titulo }}{% endblock %}
-{% block body_class %}pagina-quadro{% endblock %}
+{% block body_class %}pagina-resumo pagina-quadro{% endblock %}
 
 {% block content %}
 {# Layout de 02/10/2026 (página 2 do Layout-Plataforma-Teste-01.pdf): o #}
@@ -21,12 +21,18 @@
         <p>Nenhum tópico de resumo cadastrado para esta obra ainda.</p>
     {% endif %}
 
-    {% if obra.resumo_pdf %}
-        <p class="obra-quadro__acoes">
+    {# "Imprimir resumo" imprime direto da página, sem precisar do PDF #}
+    {# (pedido da cliente em 16/12/2026); no papel sai só o quadro, sem #}
+    {# botões nem o link de voltar (ver @media print em base.css). #}
+    <p class="obra-quadro__acoes obra-resumo__acoes">
+        {% if obra.resumo_pdf %}
             <a class="btn btn--ciano obra-pdf__baixar" href="{% url 'obras:resumo_pdf' obra.slug %}">Baixar Resumo (PDF)</a>
-        </p>
-    {% endif %}
+        {% endif %}
+        {% if obra.topicos_resumo_lista %}
+            <button type="button" class="btn btn--ciano obra-resumo__imprimir" onclick="window.print()">Imprimir resumo</button>
+        {% endif %}
+    </p>
 </section>
 
-<p><a href="{% url 'obras:detalhe' obra.slug %}"> <- Voltar para a obra</a></p>
+<p class="obra-resumo__voltar"><a href="{% url 'obras:detalhe' obra.slug %}"> <- Voltar para a obra</a></p>
 {% endblock %}

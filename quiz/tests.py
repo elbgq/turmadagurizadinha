@@ -261,6 +261,18 @@ class FluxoQuizTests(TestCase):
         self.assertContains(resposta, "ERRADO")
         self.assertContains(resposta, "Explicação da Pergunta um?")
 
+    def test_acerto_mostra_guri_pulando_e_erro_catarina_com_lupa(self):
+        # Pedido da cliente em 16/12/2026: só estas duas animações no quiz.
+        self._iniciar()
+        self.client.post(self._url("pergunta", 1), {"alternativa": self.alts1[0].pk})
+        certa = self.client.get(self._url("resposta", 1))
+        self.assertContains(certa, "img/quiz/guri-pulando.svg")
+        self.assertNotContains(certa, "catarina-lupa.svg")
+        self.client.post(self._url("pergunta", 2), {"alternativa": self.alts2[2].pk})
+        errada = self.client.get(self._url("resposta", 2))
+        self.assertContains(errada, "img/quiz/catarina-lupa.svg")
+        self.assertNotContains(errada, "guri-pulando.svg")
+
     def test_nao_da_para_trocar_resposta_ja_dada(self):
         self._iniciar()
         self.client.post(self._url("pergunta", 1), {"alternativa": self.alts1[1].pk})

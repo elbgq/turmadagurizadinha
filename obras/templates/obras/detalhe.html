@@ -1,24 +1,36 @@
 {% extends "base.html" %}
 {% block title %}{{ obra.titulo }}{% endblock %}
+{% block body_class %}pagina-obra{% endblock %}
 
 {% block content %}
 <h1>{{ obra.titulo }}</h1>
 {% if obra.texto_breve %}<p class="obra-texto-breve">{{ obra.texto_breve }}</p>{% endif %}
 
-{# A imagem abre em tamanho cheio ao ser clicada/tocada (29/10/2026): há #}
-{# obras que são só uma figura com o texto dentro dela, e no celular esse #}
-{# texto fica pequeno — em tamanho cheio dá para ampliar com os dedos. #}
+{# Sem link para ampliar a imagem (pedido da cliente em 16/12/2026: não #}
+{# precisa aumentar a imagem nem abrir em outra janela). #}
 {% if obra.imagem_pagina %}
-    <a class="obra-capa__link" href="{{ obra.imagem_pagina.url }}" target="_blank" rel="noopener" title="Abrir a imagem em tamanho cheio">
-        <img class="obra-capa" src="{{ obra.imagem_pagina.url }}" alt="{{ obra.titulo }}" />
-    </a>
-    <p class="obra-capa__dica">Toque na imagem para ver em tamanho cheio.</p>
+    <img class="obra-capa" src="{{ obra.imagem_pagina.url }}" alt="{{ obra.titulo }}" />
 {% endif %}
 
 {# Obras que são só a figura deixam o texto completo em branco — sem ele, #}
 {# o bloco nem é montado (antes sobrava um <p> vazio e a margem). #}
 {% if obra.texto_completo %}
-    <section class="obra-texto">
+    {# Tamanho da letra e impressão do texto (pedido da cliente em #}
+    {# 16/12/2026, para projetar em sala de aula e entregar impresso). #}
+    {# 14, 16 e 18 são pontos, como no Word; 14 é o padrão (antes era o #}
+    {# tamanho do navegador, ~12 pt). A escolha fica lembrada no navegador #}
+    {# (localStorage) e também vale na impressão. Sem JavaScript, fica 14. #}
+    <div class="obra-texto-ferramentas">
+        <div class="obra-texto-ferramentas__tamanhos" role="group" aria-label="Tamanho da letra do texto">
+            <span class="obra-texto-ferramentas__rotulo">Tamanho da letra:</span>
+            <button type="button" class="obra-texto-ferramentas__tamanho obra-texto-ferramentas__tamanho--ativo" data-tamanho="14" aria-pressed="true">14</button>
+            <button type="button" class="obra-texto-ferramentas__tamanho" data-tamanho="16" aria-pressed="false">16</button>
+            <button type="button" class="obra-texto-ferramentas__tamanho" data-tamanho="18" aria-pressed="false">18</button>
+        </div>
+        <button type="button" class="btn btn--ciano obra-texto-ferramentas__imprimir" onclick="window.print()">Imprimir texto</button>
+    </div>
+
+    <section class="obra-texto obra-texto--14" id="obra-texto">
         {# Sem <p> em volta do filtro |linebreaks: ele já gera os próprios #}
         {# parágrafos a partir das linhas em branco do texto (um <p> dentro #}
         {# de outro é inválido e atrapalhava o espaçamento entre parágrafos). #}
@@ -69,5 +81,39 @@
 
 
 
-<p><a href="{% url 'obras:home' %}"> <- Página inicial</a></p>
+<p class="obra-voltar"><a href="{% url 'obras:home' %}"> <- Página inicial</a></p>
+{% endblock %}
+
+{% block extra_js %}
+{% if obra.texto_completo %}
+<script>
+(function () {
+    var texto = document.getElementById("obra-texto");
+    var botoes = document.querySelectorAll(".obra-texto-ferramentas__tamanho");
+    var CHAVE = "obraTextoTamanho";
+
+    function aplicar(tamanho) {
+        texto.className = texto.className.replace(/\bobra-texto--\d+\b/, "obra-texto--" + tamanho);
+        botoes.forEach(function (botao) {
+            var ativo = botao.dataset.tamanho === tamanho;
+            botao.classList.toggle("obra-texto-ferramentas__tamanho--ativo", ativo);
+            botao.setAttribute("aria-pressed", ativo ? "true" : "false");
+        });
+    }
+
+    var salvo = null;
+    try { salvo = localStorage.getItem(CHAVE); } catch (e) {}
+    if (salvo && document.querySelector('[data-tamanho="' + salvo + '"]')) {
+        aplicar(salvo);
+    }
+
+    botoes.forEach(function (botao) {
+        botao.addEventListener("click", function () {
+            aplicar(botao.dataset.tamanho);
+            try { localStorage.setItem(CHAVE, botao.dataset.tamanho); } catch (e) {}
+        });
+    });
+})();
+</script>
+{% endif %}
 {% endblock %}

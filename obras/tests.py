@@ -821,8 +821,9 @@ class ObraListaPublicaEBuscaTests(TestCase):
 class ObraSoFiguraTests(TestCase):
     """
     Obras que são só uma figura com o texto dentro (29/10/2026): sem texto
-    completo, o bloco de texto não é montado, e a imagem abre em tamanho
-    cheio ao ser clicada.
+    completo, o bloco de texto não é montado. (A imagem abria em tamanho
+    cheio ao ser clicada; saiu a pedido da cliente em 16/12/2026, ver
+    AjustesDezembroTests.)
     """
 
     def setUp(self):
@@ -833,22 +834,15 @@ class ObraSoFiguraTests(TestCase):
         obra = Obra.objects.create(titulo="Só figura", slug="so-figura", publicada=True)
         resposta = self.client.get(reverse("obras:detalhe", args=[obra.slug]))
         self.assertEqual(resposta.status_code, 200)
-        self.assertNotContains(resposta, 'class="obra-texto"')
+        self.assertNotContains(resposta, 'id="obra-texto"')
 
     def test_com_texto_completo_mostra_o_texto(self):
         obra = Obra.objects.create(
             titulo="Com texto", slug="com-texto", publicada=True, texto_completo="Era uma vez."
         )
         resposta = self.client.get(reverse("obras:detalhe", args=[obra.slug]))
-        self.assertContains(resposta, 'class="obra-texto"')
+        self.assertContains(resposta, 'id="obra-texto"')
         self.assertContains(resposta, "Era uma vez.")
-
-    def test_imagem_abre_em_tamanho_cheio(self):
-        obra = Obra.objects.create(
-            titulo="Figura", slug="figura", publicada=True, imagem_pagina="obras/paginas/figura.png"
-        )
-        resposta = self.client.get(reverse("obras:detalhe", args=[obra.slug]))
-        self.assertContains(resposta, 'href="/media/obras/paginas/figura.png" target="_blank"')
 
 
 class PublicadaEmDestaqueTests(TestCase):
@@ -987,3 +981,78 @@ class ResumoSoParaProfessorEEscolaTests(TestCase):
         self._usuario("aluno", is_staff=True)
         resposta = self.client.get(reverse("obras:obra_resumo", args=[self.obra.slug]))
         self.assertEqual(resposta.status_code, 200)
+
+
+@override_settings(MEDIA_ROOT=TEMP_MEDIA)
+class AjustesDezembroTests(TestCase):
+    """
+    Ajustes pedidos pela cliente em 16/12/2026: tamanho da letra e
+    "Imprimir texto" na página da obra, "Imprimir resumo", imagem da obra
+    sem ampliar e a frase de apresentação no lugar de Nome/Data na
+    Atividade.
+    """
+
+    def setUp(self):
+        self.obra = Obra.objects.create(
+            titulo="Obra dos ajustes", slug="obra-dos-ajustes", publicada=True,
+            texto_completo="Era uma vez...", topicos_resumo="Tópico do resumo.",
+            imagem_pagina="obras/paginas/ajustes.png",
+        )
+        usuario = User.objects.create_user("prof-ajustes", password="senha-teste-123")
+        usuario.perfil.tipo = "professor"
+        usuario.perfil.save()
+        self.client.force_login(usuario)
+
+    def _get(self, rota):
+        return self.client.get(reverse(rota, args=[self.obra.slug]))
+
+    def test_obra_tem_tamanhos_de_letra_e_imprimir_texto(self):
+        resposta = self._get("obras:detalhe")
+        for tamanho in ("14", "16", "18"):
+            self.assertContains(resposta, f'data-tamanho="{tamanho}"')
+        self.assertContains(resposta, 'class="obra-texto obra-texto--14"')
+        self.assertContains(resposta, "Imprimir texto")
+        self.assertContains(resposta, 'class="pagina-obra"')
+
+    def test_obra_so_figura_sem_ferramentas_do_texto(self):
+        self.obra.texto_completo = ""
+        self.obra.save()
+        resposta = self._get("obras:detalhe")
+        self.assertNotContains(resposta, "Imprimir texto")
+        self.assertNotContains(resposta, "data-tamanho")
+
+    def test_imagem_da_obra_sem_link_para_ampliar(self):
+        resposta = self._get("obras:detalhe")
+        self.assertContains(resposta, 'class="obra-capa"')
+        self.assertNotContains(resposta, "obra-capa__link")
+        self.assertNotContains(resposta, "tamanho cheio")
+        self.assertNotContains(resposta, 'target="_blank"')
+
+    def test_resumo_tem_imprimir_resumo(self):
+        resposta = self._get("obras:obra_resumo")
+        self.assertContains(resposta, "Imprimir resumo")
+        self.assertContains(resposta, "window.print()")
+
+    def test_resumo_sem_topicos_sem_imprimir(self):
+        self.obra.topicos_resumo = ""
+        self.obra.save()
+        self.assertNotContains(self._get("obras:obra_resumo"), "Imprimir resumo")
+
+    def test_atividade_com_pdf_mostra_frase_e_nao_nome_data(self):
+        self.obra.atividade_pdf = pdf_upload()
+        self.obra.save()
+        resposta = self._get("obras:obra_atividade")
+        self.assertContains(resposta, "Ao clicar no botão abaixo tu encontrarás atividades de apoio")
+        self.assertContains(resposta, "particularidades de cada criança.")
+        self.assertContains(resposta, "Baixar Atividade de Apoio (PDF)")
+        self.assertNotContains(resposta, "Nome:")
+        self.assertNotContains(resposta, "obra-atividades__separador")
+
+    def test_atividade_com_exercicios_sem_nome_data(self):
+        questao = self.obra.questoes.create(enunciado="Pergunta?", ordem=0)
+        questao.alternativas.create(texto="Sim", correta=True)
+        resposta = self._get("obras:obra_atividade")
+        self.assertNotContains(resposta, "Nome:")
+        self.assertNotContains(resposta, "Data: ____")
+        self.assertContains(resposta, "Imprimir atividades")
+        self.assertContains(resposta, "Ao clicar no botão abaixo")

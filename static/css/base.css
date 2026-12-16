@@ -679,19 +679,6 @@ a:hover {
    num texto longo (pedido da cliente em 28/09/2026). Largura de até 90%
    da área da página, centralizado (ajuste de 01/10/2026, substituindo o
    limite anterior de 80ch). */
-/* Link em volta da imagem da obra — abre em tamanho cheio (29/10/2026). */
-.obra-capa__link {
-    display: block;
-    cursor: zoom-in;
-}
-
-.obra-capa__dica {
-    margin: -0.9rem 0 1.5rem;
-    text-align: center;
-    font-size: 0.85rem;
-    color: var(--cor-secundaria);
-}
-
 .obra-texto {
     max-width: 90%;
     margin: 0 auto 2rem;
@@ -699,6 +686,69 @@ a:hover {
     /* Pedido da cliente em reunião de 01/10/2026 — ver página 2 do
        documento Layout-Plataforma-Teste-01.pdf. */
     text-align: justify;
+}
+
+/* Tamanho da letra do texto, escolhido nos botões 14 / 16 / 18 acima
+   dele (pedido da cliente em 16/12/2026, para projetar em sala de aula).
+   Em pontos, como no Word; 14 é o padrão. */
+.obra-texto--14 { font-size: 14pt; }
+.obra-texto--16 { font-size: 16pt; }
+.obra-texto--18 { font-size: 18pt; }
+
+/* Barra acima do texto: tamanho da letra à esquerda, "Imprimir texto" à
+   direita, na mesma largura do texto. Empilha no celular. */
+.obra-texto-ferramentas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    max-width: 90%;
+    margin: 0 auto 1.2rem;
+}
+
+.obra-texto-ferramentas__tamanhos {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.obra-texto-ferramentas__rotulo {
+    font-weight: 600;
+}
+
+.obra-texto-ferramentas__tamanho {
+    min-width: 2.6rem;
+    padding: 0.35rem 0.6rem;
+    font: inherit;
+    font-weight: bold;
+    color: var(--cor-texto);
+    background: var(--cor-card);
+    border: 2px solid var(--cor-destaque);
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.obra-texto-ferramentas__tamanho:hover,
+.obra-texto-ferramentas__tamanho:focus-visible {
+    background: var(--cor-amarelo-claro);
+}
+
+.obra-texto-ferramentas__tamanho--ativo {
+    color: var(--cor-texto-claro);
+    background: var(--cor-texto);
+    border-color: var(--cor-texto);
+}
+
+.obra-texto-ferramentas__tamanho--ativo:hover,
+.obra-texto-ferramentas__tamanho--ativo:focus-visible {
+    background: var(--cor-texto);
+}
+
+.obra-texto-ferramentas__imprimir {
+    align-self: center;
+    font: inherit;
+    font-weight: bold;
 }
 
 .obra-texto p {
@@ -1076,7 +1126,8 @@ a:hover {
 }
 
 /* Cabeçalho da folha de atividade (sugestão de 21/10/2026): logo
-   centralizada, nome da obra, Nome/Data e linha separando o questionário.
+   centralizada, nome da obra e linha separando o questionário (Nome/Data
+   saíram em 16/12/2026, no lugar entrou a frase de apresentação).
    A logo branca aparece na tela; a preta só na impressão (@media print). */
 .obra-atividades__cabecalho {
     text-align: center;
@@ -1093,21 +1144,12 @@ a:hover {
     display: none;
 }
 
-.obra-atividades__identificacao {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.6rem 2.5rem;
-    margin: 1rem 0 0;
-    font-weight: 600;
-}
-
-.obra-atividades__campo--nome {
-    display: inline-block;
-    width: 22rem;
-    max-width: 60vw;
-    border-bottom: 1px solid var(--cor-texto);
-    vertical-align: baseline;
+/* Frase de apresentação antes do botão de baixar o PDF, no lugar de
+   Nome/Data na tela (pedido da cliente em 16/12/2026). */
+.obra-atividades__apresentacao {
+    max-width: 42rem;
+    margin: 1rem auto 0;
+    line-height: 1.6;
 }
 
 .obra-atividades__separador {
@@ -1174,6 +1216,49 @@ a:hover {
 
     .pagina-atividade .obra-atividades__logo--impressao {
         display: block;
+    }
+
+    .pagina-atividade .obra-atividades__apresentacao {
+        display: none;
+    }
+
+    /* Página da obra (16/12/2026): "Imprimir texto" leva ao papel o
+       título, a imagem, o texto (no tamanho de letra escolhido) e o
+       Glossário Gauchês — sem os botões, a categoria e a navegação. */
+    .pagina-obra .obra-texto-ferramentas,
+    .pagina-obra .obra-categoria,
+    .pagina-obra .obra-navegacao,
+    .pagina-obra .obra-voltar {
+        display: none;
+    }
+
+    .pagina-obra .obra-capa {
+        max-width: 70%;
+        box-shadow: none;
+        page-break-inside: avoid;
+    }
+
+    .pagina-obra .obra-texto {
+        max-width: none;
+    }
+
+    .pagina-obra .obra-glossario {
+        background: none;
+        page-break-inside: avoid;
+    }
+
+    /* Resumo (16/12/2026): "Imprimir resumo" leva só o quadro, sem fundo,
+       sem os botões e sem o link de voltar. */
+    .pagina-resumo .obra-resumo__acoes,
+    .pagina-resumo .obra-resumo__voltar {
+        display: none;
+    }
+
+    .pagina-resumo .obra-quadro {
+        background: none;
+        border: 0;
+        padding: 0;
+        max-width: none;
     }
 
     /* No papel, sem o fundo amarelo nem a borda do quadro. */
@@ -1303,6 +1388,34 @@ button.quiz-alternativa:focus-visible {
 
 /* CORRETO/ERRADO — verde e vermelho fora da paleta da marca, de
    propósito (mesma convenção universal de .btn--perigo). */
+/* Personagem animado na tela de resposta (16/12/2026, a partir da prévia
+   de 14/12/2026): Guri pulando no acerto, Catarina com a lupa no erro.
+   Fica no canto do cartão, entra com um pulinho e segue a animação do
+   próprio SVG. */
+.quiz-personagem {
+    float: right;
+    margin: 0 0 0.5rem 1rem;
+    height: auto;
+    animation: quiz-personagem-entra 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.quiz-personagem--guri { width: 120px; }
+.quiz-personagem--catarina { width: 130px; }
+
+@keyframes quiz-personagem-entra {
+    from { transform: translateY(30px) scale(0.6); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+
+@media (max-width: 600px) {
+    .quiz-personagem--guri,
+    .quiz-personagem--catarina { width: 90px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .quiz-personagem { animation: none; }
+}
+
 .quiz-veredito {
     margin: 0 0 0.4rem;
     font-family: "Boogaloo", cursive;

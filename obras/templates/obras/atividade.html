@@ -13,20 +13,21 @@
 <section class="obra-glossario obra-quadro obra-atividades">
     {# Cabeçalho da folha (sugestão de 21/10/2026, a partir do documento #}
     {# "Avaliações – Ajustes para definição da estrutura"): logo, nome da #}
-    {# obra, espaço para Nome e Data e uma linha separando o questionário. #}
-    {# Sai na tela e na impressão. A logo é a versão monocromática branca #}
-    {# na tela (sobre o fundo amarelo do quadro); na impressão vira a preta, #}
+    {# obra e uma linha separando o questionário. #}
+    {# Nome/Data saíram em 16/12/2026 (pedido da cliente). A logo é a #}
+    {# versão monocromática branca na tela (sobre o fundo amarelo do quadro); na impressão vira a preta, #}
     {# porque a branca some no papel (ver @media print em base.css). #}
     <header class="obra-atividades__cabecalho">
         <img src="{% static 'img/marcas/marca-monocromatica-branca.png' %}" alt="Turma da Gurizadinha" class="obra-atividades__logo obra-atividades__logo--tela">
         <img src="{% static 'img/marcas/marca-monocromatica-preta.png' %}" alt="Turma da Gurizadinha" class="obra-atividades__logo obra-atividades__logo--impressao">
         <h1 class="obra-glossario__titulo obra-quadro__titulo obra-atividades__titulo">{{ obra.titulo }}</h1>
-        <p class="obra-atividades__identificacao">
-            <span>Nome: <span class="obra-atividades__campo obra-atividades__campo--nome"></span></span>
-            <span>Data: ____/____/________</span>
-        </p>
+        {# Frase da cliente no lugar dos espaços para Nome e Data do aluno #}
+        {# (16/12/2026), antes do botão de baixar o PDF. Não sai no papel. #}
+        {% if obra.atividade_pdf or questoes %}
+            <p class="obra-atividades__apresentacao">Ao clicar no botão abaixo tu encontrarás atividades de apoio relacionadas à obra trabalhada. Essas atividades podem ser utilizadas de forma livre e adaptadas conforme as necessidades e as particularidades de cada criança.</p>
+        {% endif %}
     </header>
-    <hr class="obra-atividades__separador">
+    {% if questoes %}<hr class="obra-atividades__separador">{% endif %}
 
     {% if questoes %}
         <ul class="obra-glossario__lista obra-atividades__lista">
