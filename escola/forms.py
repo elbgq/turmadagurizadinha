@@ -68,7 +68,7 @@ class TurmaForm(forms.ModelForm):
         campo.queryset = professores.select_related("user").order_by("user__first_name")
         campo.label_from_instance = lambda perfil: perfil.user.first_name or perfil.user.email
         campo.empty_label = "— ainda sem professor(a) —"
-        campo.help_text = "Só quem for designado(a) vê a turma e cadastra os alunos dela."
+        campo.help_text = "Só quem for designado(a) vê a turma, os alunos e os relatórios dela."
 
     def clean(self):
         dados = super().clean()
