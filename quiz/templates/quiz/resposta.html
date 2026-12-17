@@ -6,18 +6,19 @@
 {% block content %}
 <section class="obra-glossario obra-quadro quiz-cartao">
     <p class="quiz-cartao__rotulo">{{ obra.titulo }} · <span class="quiz-cartao__contador">{{ n }}/{{ total }}</span></p>
+    <p class="quiz-veredito {% if acertou %}quiz-veredito--correto{% else %}quiz-veredito--errado{% endif %}">
+        {% if acertou %}CORRETO{% else %}ERRADO{% endif %}
+    </p>
     {# Personagem animado (pedido da cliente em 16/12/2026): o Guri pula #}
     {# quando a criança acerta e a Catarina procura com a lupa quando #}
     {# erra. Só estas duas animações no quiz, para não tirar a atenção. #}
     {# A animação está dentro do próprio SVG (para com prefers-reduced-motion). #}
+    {# Centralizado logo abaixo de CORRETO/ERRADO (ajuste de 17/12/2026). #}
     {% if acertou %}
         <img class="quiz-personagem quiz-personagem--guri" src="{% static 'img/quiz/guri-pulando.svg' %}" alt="">
     {% else %}
         <img class="quiz-personagem quiz-personagem--catarina" src="{% static 'img/quiz/catarina-lupa.svg' %}" alt="">
     {% endif %}
-    <p class="quiz-veredito {% if acertou %}quiz-veredito--correto{% else %}quiz-veredito--errado{% endif %}">
-        {% if acertou %}CORRETO{% else %}ERRADO{% endif %}
-    </p>
     <h1 class="obra-quadro__titulo quiz-cartao__enunciado">{{ pergunta.enunciado }}</h1>
 
     <fieldset class="form__secao quiz-alternativas-quadro">

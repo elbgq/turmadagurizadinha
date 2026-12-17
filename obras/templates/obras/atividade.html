@@ -14,11 +14,11 @@
     {# Cabeçalho da folha (sugestão de 21/10/2026, a partir do documento #}
     {# "Avaliações – Ajustes para definição da estrutura"): logo, nome da #}
     {# obra e uma linha separando o questionário. #}
-    {# Nome/Data saíram em 16/12/2026 (pedido da cliente). A logo é a #}
-    {# versão monocromática branca na tela (sobre o fundo amarelo do quadro); na impressão vira a preta, #}
-    {# porque a branca some no papel (ver @media print em base.css). #}
+    {# Nome/Data saíram em 16/12/2026 (pedido da cliente). Na tela, a logo #}
+    {# é a LOGO-TG.png (17/12/2026; antes era a monocromática branca); na #}
+    {# impressão vira a preta (ver @media print em base.css). #}
     <header class="obra-atividades__cabecalho">
-        <img src="{% static 'img/marcas/marca-monocromatica-branca.png' %}" alt="Turma da Gurizadinha" class="obra-atividades__logo obra-atividades__logo--tela">
+        <img src="{% static 'img/marcas/logo-tg.png' %}" alt="Turma da Gurizadinha" class="obra-atividades__logo obra-atividades__logo--tela">
         <img src="{% static 'img/marcas/marca-monocromatica-preta.png' %}" alt="Turma da Gurizadinha" class="obra-atividades__logo obra-atividades__logo--impressao">
         <h1 class="obra-glossario__titulo obra-quadro__titulo obra-atividades__titulo">{{ obra.titulo }}</h1>
         {# Frase da cliente no lugar dos espaços para Nome e Data do aluno #}

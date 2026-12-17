@@ -1150,6 +1150,8 @@ a:hover {
     max-width: 42rem;
     margin: 1rem auto 0;
     line-height: 1.6;
+    /* Justificado (17/12/2026); o cabeçalho é centralizado. */
+    text-align: justify;
 }
 
 .obra-atividades__separador {
@@ -1392,9 +1394,11 @@ button.quiz-alternativa:focus-visible {
    de 14/12/2026): Guri pulando no acerto, Catarina com a lupa no erro.
    Fica no canto do cartão, entra com um pulinho e segue a animação do
    próprio SVG. */
+/* Centralizado abaixo de CORRETO/ERRADO (17/12/2026; antes ficava
+   flutuando no canto e apertava o quadro das alternativas). */
 .quiz-personagem {
-    float: right;
-    margin: 0 0 0.5rem 1rem;
+    display: block;
+    margin: 0 auto 1rem;
     height: auto;
     animation: quiz-personagem-entra 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
