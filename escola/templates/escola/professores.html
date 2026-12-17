@@ -21,12 +21,13 @@
 
     <div class="escola-tabela">
     <table class="tabela-gestao">
-        <thead><tr><th>Nome</th><th>E-mail</th><th>Situação</th><th>Ações</th></tr></thead>
+        <thead><tr><th>Nome</th><th>E-mail</th><th>Turmas ativas</th><th>Situação</th><th>Ações</th></tr></thead>
         <tbody>
             {% for professor in professores %}
                 <tr>
                     <td>{{ professor.user.first_name }}</td>
                     <td>{{ professor.user.email }}</td>
+                    <td>{{ professor.turmas_ativas }}</td>
                     <td>{% if professor.user.is_active %}Ativo{% else %}Desativado{% endif %}</td>
                     <td class="escola-acoes">
                         <a href="{% url 'escola:professor_editar' professor.pk %}">Editar</a>
@@ -37,7 +38,7 @@
                     </td>
                 </tr>
             {% empty %}
-                <tr><td colspan="4">Nenhum professor cadastrado ainda.</td></tr>
+                <tr><td colspan="5">Nenhum professor cadastrado ainda.</td></tr>
             {% endfor %}
         </tbody>
     </table>

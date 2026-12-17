@@ -356,6 +356,18 @@ a:hover {
     color: #8a2c20;
 }
 
+/* Aviso que pede confirmação (ex.: troca de professor da turma e
+   desativar professor com turmas — escola/, 17/12/2026). */
+.mensagem--aviso {
+    background: var(--cor-laranja-claro);
+    border-color: var(--cor-laranja-apagado);
+    color: var(--cor-texto);
+}
+
+.escola-troca p {
+    margin: 0.3rem 0;
+}
+
 .tabela-gestao {
     width: 100%;
     border-collapse: collapse;

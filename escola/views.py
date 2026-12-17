@@ -26,6 +26,7 @@ from django.contrib import messages
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Count, Q
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -92,7 +93,11 @@ def inicio(request):
 @area_da_escola("contas.cadastrar_professores")
 def professores(request):
     escola = _escola(request)
-    lista = professores_visiveis(request.user).select_related("user").order_by("-user__is_active", "user__first_name")
+    lista = (
+        professores_visiveis(request.user).select_related("user")
+        .annotate(turmas_ativas=Count("turmas_lecionadas", filter=Q(turmas_lecionadas__ativa=True)))
+        .order_by("-user__is_active", "user__first_name")
+    )
     return render(request, "escola/professores.html", {
         "escola": escola,
         "professores": lista,
@@ -146,9 +151,20 @@ def professor_ativo(request, pk):
     perfil = do_escopo_ou_404("professores", request.user, pk=pk)
     usuario = perfil.user
     if usuario.is_active:
+        # Turmas ativas ficariam presas a uma conta que não entra mais: antes
+        # de desativar, mostra quais são, com o atalho para trocar o
+        # professor(a) de cada uma (17/12/2026).
+        turmas_ativas = list(turmas_visiveis(request.user).filter(professor=perfil, ativa=True).order_by("nome"))
+        if turmas_ativas and not request.POST.get("confirmar"):
+            return render(request, "escola/professor_desativar.html", {"professor": perfil, "turmas": turmas_ativas})
         usuario.is_active = False
         usuario.save(update_fields=["is_active"])
         messages.success(request, f"{usuario.first_name} foi desativado(a) e não consegue mais entrar.")
+        if turmas_ativas:
+            nomes = ", ".join(turma.nome for turma in turmas_ativas)
+            messages.warning(
+                request, f"Falta trocar o professor(a) destas turmas, que continuam no nome de {usuario.first_name}: {nomes}."
+            )
     else:
         usuario.is_active = True
         try:
@@ -185,7 +201,9 @@ def turma_nova(request):
     escola = _escola(request)
     form = TurmaForm(request.POST or None, escola=escola)
     if request.method == "POST" and form.is_valid():
-        turma = form.save()
+        turma = form.save(commit=False)
+        turma.alterado_por = request.user  # para o histórico de professores
+        turma.save()
         if turma.professor_id:
             messages.success(
                 request, f"Turma {turma.nome} criada, com {turma.professor.user.first_name}. Abra a turma para cadastrar os alunos."
@@ -196,15 +214,56 @@ def turma_nova(request):
     return render(request, "escola/turma_form.html", {"form": form})
 
 
+def _nome(perfil):
+    return perfil.user.first_name or perfil.user.email
+
+
+def _mensagem_troca(antigo, novo):
+    """Quem perde e quem ganha o acesso à turma (troca de professor, 17/12/2026)."""
+    if antigo and novo:
+        return (
+            f"O professor(a) da turma passou de {_nome(antigo)} para {_nome(novo)}. {_nome(antigo)} deixa de ver "
+            f"a turma, os alunos e os relatórios dela; {_nome(novo)} passa a ver a turma com todo o histórico dos alunos."
+        )
+    if novo:
+        return f"{_nome(novo)} passa a ser o professor(a) da turma e vê todo o histórico dos alunos."
+    return f"{_nome(antigo)} deixa de ver a turma, os alunos e os relatórios dela. A turma fica sem professor(a)."
+
+
 @area_da_escola("contas.change_turma")
 def turma_editar(request, pk):
+    """
+    Editar a turma e trocar o professor(a) (17/12/2026). A troca pede uma
+    confirmação, que diz quem perde e quem ganha o acesso; o campo
+    escondido `confirmar_troca` guarda para quem foi confirmada, para não
+    valer se o professor for mudado de novo na tela de confirmação. Quem
+    vem da tela da turma (?de=turma) volta para ela.
+    """
     turma = do_escopo_ou_404("turmas", request.user, pk=pk)
+    professor_atual = turma.professor
+    voltar_para_turma = request.GET.get("de") == "turma"
     form = TurmaForm(request.POST or None, instance=turma, escola=turma.escola)
+    troca = None
     if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "Turma salva.")
-        return redirect("escola:turmas")
-    return render(request, "escola/turma_form.html", {"form": form, "turma": turma})
+        novo = form.cleaned_data["professor"]
+        confirmado = request.POST.get("confirmar_troca") == str(novo.pk if novo else "nenhum")
+        if novo != professor_atual and not confirmado:
+            troca = {"antigo": professor_atual, "novo": novo, "valor": novo.pk if novo else "nenhum",
+                     "texto": _mensagem_troca(professor_atual, novo)}
+        else:
+            turma = form.save(commit=False)
+            turma.alterado_por = request.user  # vai para o histórico de professores
+            turma.save()
+            if novo != professor_atual:
+                messages.success(request, f"Turma {turma.nome} salva. {_mensagem_troca(professor_atual, novo)}")
+            else:
+                messages.success(request, "Turma salva.")
+            if voltar_para_turma:
+                return redirect("escola:turma", pk=turma.pk)
+            return redirect("escola:turmas")
+    return render(request, "escola/turma_form.html", {
+        "form": form, "turma": turma, "troca": troca, "voltar_para_turma": voltar_para_turma,
+    })
 
 
 def _turma_do_professor(request, pk):
@@ -231,6 +290,7 @@ def turma(request, pk):
         "limite": LIMITE_ALUNOS_POR_TURMA,
         "tem_cartoes": any(c["turma"] == turma.pk for c in request.session.get(CHAVE_CARTOES, [])),
         "eh_professor": request.user.perfil.tipo == Perfil.PROFESSOR,
+        "historico_professores": turma.historico_professores.select_related("professor__user"),
     })
 
 

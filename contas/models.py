@@ -1,6 +1,6 @@
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 # Multiescola (etapa 1, 09/11/2026 — reunião com a cliente da mesma data):
@@ -142,12 +142,62 @@ class Turma(models.Model):
     def alunos_ativos(self):
         return self.alunos.filter(tipo=Perfil.ALUNO, user__is_active=True)
 
+    def save(self, *args, **kwargs):
+        """
+        Toda troca de professor fica registrada em HistoricoProfessorTurma
+        (17/12/2026). Quem trocou vem de `self.alterado_por` (User), que as
+        telas da escola e o Admin preenchem antes de salvar.
+        """
+        professor_anterior = None
+        if self.pk:
+            professor_anterior = Turma.objects.filter(pk=self.pk).values_list("professor_id", flat=True).first()
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if professor_anterior != self.professor_id:
+                self._registrar_troca_de_professor(getattr(self, "alterado_por", None))
+
+    def _registrar_troca_de_professor(self, alterado_por):
+        agora = timezone.now()
+        self.historico_professores.filter(fim__isnull=True).update(fim=agora)
+        if self.professor_id:
+            HistoricoProfessorTurma.objects.create(
+                turma=self, professor_id=self.professor_id, inicio=agora, alterado_por=alterado_por
+            )
+
     def clean(self):
         if self.professor_id and self.escola_id:
             if self.professor.tipo != Perfil.PROFESSOR:
                 raise ValidationError({"professor": "Escolha uma conta do tipo Professor(a)."})
             if self.professor.escola_id != self.escola_id:
                 raise ValidationError({"professor": "Este professor(a) não é desta escola."})
+
+
+class HistoricoProfessorTurma(models.Model):
+    """
+    Quem foi o professor responsável de cada turma, e de quando até
+    quando (pedido do Eloi, 17/12/2026). Gravado sozinho por Turma.save a
+    cada troca: o registro aberto (fim em branco) é o professor atual.
+    Serve só de consulta: o acesso aos relatórios continua só do professor
+    designado hoje (o antigo perde o acesso na troca).
+    """
+
+    turma = models.ForeignKey(Turma, on_delete=models.CASCADE, related_name="historico_professores", verbose_name="Turma")
+    professor = models.ForeignKey(
+        "Perfil", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="Professor(a)"
+    )
+    inicio = models.DateTimeField("Desde")
+    fim = models.DateTimeField("Até", null=True, blank=True)
+    alterado_por = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="Designado(a) por"
+    )
+
+    class Meta:
+        verbose_name = "Professor(a) da turma (histórico)"
+        verbose_name_plural = "Professores da turma (histórico)"
+        ordering = ["-inicio", "-pk"]
+
+    def __str__(self):
+        return f"{self.turma} — {self.professor}"
 
 
 class Perfil(models.Model):

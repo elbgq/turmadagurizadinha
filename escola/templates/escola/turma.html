@@ -7,7 +7,11 @@
 {% include "escola/_mensagens.html" %}
 
 <p>{{ ativos }} de {{ limite }} alunos ativos.{% if not turma.ativa %} Turma encerrada.{% endif %}
-{% if not eh_professor %} Professor(a): {% if turma.professor %}{{ turma.professor.user.first_name }}{% else %}<em>sem professor(a)</em>{% endif %}.{% endif %}</p>
+{% if not eh_professor %} Professor(a): {% if turma.professor %}{{ turma.professor.user.first_name }}{% if not turma.professor.user.is_active %} <em>(desativado)</em>{% endif %}{% else %}<em>sem professor(a)</em>{% endif %}.{% endif %}</p>
+{% if perms.contas.change_turma %}
+    {# Atalho para a troca de professor (17/12/2026): a edição da turma volta para cá. #}
+    <p class="escola-acoes"><a class="btn btn--ghost" href="{% url 'escola:turma_editar' turma.pk %}?de=turma">Trocar professor(a)</a></p>
+{% endif %}
 
 {# Conteúdo em quadros, no estilo da edição de obra (16/11/2026). #}
 {# Cadastro e acesso dos alunos: Admin da escola. Desempenho: só o professor (13/11/2026). #}
@@ -90,5 +94,26 @@
         <p><small>As senhas não ficam guardadas para consulta. Para imprimir um cartão de novo, gere uma senha nova.</small></p>
     {% endif %}
 </fieldset>
+
+{% if historico_professores %}
+{# Histórico de professores da turma (17/12/2026): só consulta. #}
+<fieldset class="form__secao escola-quadro">
+    <legend class="form__secao-titulo">Professores desta turma</legend>
+    <div class="escola-tabela">
+    <table class="tabela-gestao">
+        <thead><tr><th>Professor(a)</th><th>Desde</th><th>Até</th></tr></thead>
+        <tbody>
+            {% for item in historico_professores %}
+                <tr>
+                    <td>{% if item.professor %}{{ item.professor.user.first_name }}{% else %}<em>conta removida</em>{% endif %}</td>
+                    <td>{{ item.inicio|date:"d/m/Y" }}</td>
+                    <td>{% if item.fim %}{{ item.fim|date:"d/m/Y" }}{% else %}hoje{% endif %}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</fieldset>
+{% endif %}
 </div>
 {% endblock %}

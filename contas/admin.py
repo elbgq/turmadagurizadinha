@@ -12,7 +12,9 @@ from django.utils import timezone
 
 from .emails import enviar_link_criar_senha
 from .forms import NovoUsuarioAdminForm
-from .models import LIMITE_ALUNOS_POR_TURMA, ConsentimentoResponsavel, Escola, Perfil, SolicitacaoAcesso, Turma
+from .models import (
+    LIMITE_ALUNOS_POR_TURMA, ConsentimentoResponsavel, Escola, HistoricoProfessorTurma, Perfil, SolicitacaoAcesso, Turma,
+)
 from .papeis import sincronizar_grupo_do_papel
 
 
@@ -286,6 +288,14 @@ class EscolaAdmin(admin.ModelAdmin):
     )
     inlines = (TurmaInline,)
 
+    def save_formset(self, request, form, formset, change):
+        # Quem trocou o professor de uma turma pela lista de turmas da escola
+        # fica no histórico (HistoricoProfessorTurma, 17/12/2026).
+        if formset.model is Turma:
+            for turma_form in formset.forms:
+                turma_form.instance.alterado_por = request.user
+        super().save_formset(request, form, formset, change)
+
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(
             _professores=Count(
@@ -309,8 +319,26 @@ class EscolaAdmin(admin.ModelAdmin):
         return obj._turmas
 
 
+class HistoricoProfessorTurmaInline(admin.TabularInline):
+    """Só consulta: o histórico é gravado sozinho por Turma.save (17/12/2026)."""
+
+    model = HistoricoProfessorTurma
+    extra = 0
+    fields = ("professor", "inicio", "fim", "alterado_por")
+    readonly_fields = fields
+    can_delete = False
+    verbose_name_plural = "Histórico de professores"
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Turma)
 class TurmaAdmin(admin.ModelAdmin):
+    inlines = (HistoricoProfessorTurmaInline,)
     list_display = ("nome", "escola", "ano_letivo", "professor", "alunos", "ativa")
     list_filter = ("escola", "ano_letivo", "ativa")
     search_fields = ("nome", "escola__nome")
@@ -325,6 +353,10 @@ class TurmaAdmin(admin.ModelAdmin):
     @admin.display(description=f"Alunos ativos (máx. {LIMITE_ALUNOS_POR_TURMA})", ordering="_alunos")
     def alunos(self, obj):
         return obj._alunos
+
+    def save_model(self, request, obj, form, change):
+        obj.alterado_por = request.user  # para o histórico de professores
+        super().save_model(request, obj, form, change)
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "professor":

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Desativar professor(a){% endblock %}
+
+{% block content %}
+{# Desativar professor(a) com turmas ativas (17/12/2026): antes, troque o professor de cada turma. #}
+<h1>Desativar {{ professor.user.first_name }}?</h1>
+
+<div class="escola-quadros">
+<fieldset class="form__secao escola-quadro">
+    <legend class="form__secao-titulo">Turmas ativas</legend>
+    <p class="mensagem mensagem--aviso">{{ professor.user.first_name }} é professor(a) de {{ turmas|length }} turma{{ turmas|length|pluralize }} ativa{{ turmas|length|pluralize }}. Depois de desativada, a conta não entra mais, e essas turmas ficam sem ninguém para acompanhar os relatórios até você trocar o professor(a).</p>
+    <div class="escola-tabela">
+    <table class="tabela-gestao">
+        <thead><tr><th>Turma</th><th>Ano letivo</th><th>Ações</th></tr></thead>
+        <tbody>
+            {% for turma in turmas %}
+                <tr>
+                    <td>{{ turma.nome }}</td>
+                    <td>{{ turma.ano_letivo }}</td>
+                    <td><a href="{% url 'escola:turma_editar' turma.pk %}?de=turma">Trocar professor(a)</a></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</fieldset>
+</div>
+
+<form method="post" class="escola-acoes">
+    {% csrf_token %}
+    <input type="hidden" name="confirmar" value="1">
+    <button type="submit" class="btn btn--ghost">Desativar mesmo assim</button>
+    <a href="{% url 'escola:professores' %}">Cancelar</a>
+</form>
+{% endblock %}

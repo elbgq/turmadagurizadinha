@@ -4,7 +4,9 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from contas.models import LIMITE_ALUNOS_POR_TURMA, ConsentimentoResponsavel, Escola, Perfil, Turma
+from contas.models import (
+    LIMITE_ALUNOS_POR_TURMA, ConsentimentoResponsavel, Escola, HistoricoProfessorTurma, Perfil, Turma,
+)
 from obras.models import Obra
 from quiz.models import ResultadoQuiz
 
@@ -198,7 +200,7 @@ class ProfessoresDoAdminDaEscolaTests(EscolasMixin, TestCase):
 
     def test_desativa_e_reativa_dentro_do_limite(self):
         url = reverse("escola:professor_ativo", args=[self.prof_a.perfil.pk])
-        self.client.post(url)
+        self.client.post(url, {"confirmar": "1"})  # tem turma ativa: pede confirmação (17/12/2026)
         self.prof_a.refresh_from_db()
         self.assertFalse(self.prof_a.is_active)
         criar_conta("prof3@a.com", Perfil.PROFESSOR, self.escola_a)
@@ -220,6 +222,147 @@ class ProfessoresDoAdminDaEscolaTests(EscolasMixin, TestCase):
         self.assertNotContains(resposta, "3º ano B")
         self.assertContains(resposta, 'href="%s"' % reverse("escola:turma", args=[self.turma_a.pk]))
         self.assertContains(resposta, 'href="%s"' % reverse("escola:turma", args=[self.turma_a2.pk]))
+
+
+class TrocaDeProfessorTests(EscolasMixin, TestCase):
+    """Troca do professor da turma pelo Admin da escola (17/12/2026)."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.admin_a)
+        self.url = reverse("escola:turma_editar", args=[self.turma_a.pk])
+
+    def _dados(self, professor, **extra):
+        dados = {"nome": "3º ano A", "ano_letivo": self.turma_a.ano_letivo, "ativa": "on",
+                 "professor": professor.perfil.pk if professor else ""}
+        dados.update(extra)
+        return dados
+
+    def test_troca_pede_confirmacao_antes_de_salvar(self):
+        resposta = self.client.post(self.url, self._dados(self.prof_a2))
+        self.assertContains(resposta, "Confirme a troca do professor(a)")
+        self.assertContains(resposta, "passou de prof para prof2")
+        self.assertContains(resposta, f'name="confirmar_troca" value="{self.prof_a2.perfil.pk}"')
+        self.turma_a.refresh_from_db()
+        self.assertEqual(self.turma_a.professor, self.prof_a.perfil)
+
+    def test_confirmacao_de_outro_professor_nao_vale(self):
+        criar_conta("prof3@a.com", Perfil.PROFESSOR, self.escola_a)
+        prof3 = User.objects.get(username="prof3@a.com")
+        resposta = self.client.post(self.url, self._dados(prof3, confirmar_troca=self.prof_a2.perfil.pk))
+        self.assertContains(resposta, "Confirme a troca do professor(a)")
+        self.turma_a.refresh_from_db()
+        self.assertEqual(self.turma_a.professor, self.prof_a.perfil)
+
+    def test_troca_confirmada_avisa_quem_saiu_e_quem_entrou(self):
+        resposta = self.client.post(
+            self.url, self._dados(self.prof_a2, confirmar_troca=self.prof_a2.perfil.pk), follow=True
+        )
+        self.assertRedirects(resposta, reverse("escola:turmas"))
+        self.assertContains(resposta, "passou de prof para prof2")
+        self.turma_a.refresh_from_db()
+        self.assertEqual(self.turma_a.professor, self.prof_a2.perfil)
+
+    def test_sem_troca_salva_direto(self):
+        self.client.post(self.url, self._dados(self.prof_a, nome="3º ano A1"))
+        self.turma_a.refresh_from_db()
+        self.assertEqual(self.turma_a.nome, "3º ano A1")
+
+    def test_tirar_o_professor_tambem_pede_confirmacao(self):
+        resposta = self.client.post(self.url, self._dados(None))
+        self.assertContains(resposta, 'name="confirmar_troca" value="nenhum"')
+        self.client.post(self.url, self._dados(None, confirmar_troca="nenhum"))
+        self.turma_a.refresh_from_db()
+        self.assertIsNone(self.turma_a.professor)
+
+    def test_acesso_passa_para_o_professor_novo(self):
+        self.client.post(self.url, self._dados(self.prof_a2, confirmar_troca=self.prof_a2.perfil.pk))
+        relatorio = reverse("escola:turma_relatorio", args=[self.turma_a.pk])
+        self.client.force_login(self.prof_a)
+        self.assertEqual(self.client.get(relatorio).status_code, 404)
+        self.client.force_login(self.prof_a2)
+        self.assertEqual(self.client.get(relatorio).status_code, 200)
+
+    def test_historico_registra_cada_troca(self):
+        historico = self.turma_a.historico_professores
+        self.assertEqual(list(historico.values_list("professor", flat=True)), [self.prof_a.perfil.pk])
+        self.client.post(self.url, self._dados(self.prof_a2, confirmar_troca=self.prof_a2.perfil.pk))
+        atual, antigo = historico.all()
+        self.assertEqual((atual.professor, atual.fim, atual.alterado_por), (self.prof_a2.perfil, None, self.admin_a))
+        self.assertEqual(antigo.professor, self.prof_a.perfil)
+        self.assertIsNotNone(antigo.fim)
+        self.client.post(self.url, self._dados(self.prof_a2, nome="Outro nome"))  # sem troca: nada novo
+        self.assertEqual(historico.count(), 2)
+
+    def test_historico_aparece_na_tela_da_turma(self):
+        self.client.post(self.url, self._dados(self.prof_a2, confirmar_troca=self.prof_a2.perfil.pk))
+        resposta = self.client.get(reverse("escola:turma", args=[self.turma_a.pk]))
+        self.assertContains(resposta, "Professores desta turma")
+        self.assertContains(resposta, "<td>prof</td>", html=False)
+        self.assertContains(resposta, "<td>prof2</td>", html=False)
+
+    def test_botao_trocar_professor_so_para_o_admin_e_volta_para_a_turma(self):
+        tela = reverse("escola:turma", args=[self.turma_a.pk])
+        link = f"{self.url}?de=turma"
+        self.assertContains(self.client.get(tela), f'href="{link}"')
+        resposta = self.client.post(link, self._dados(self.prof_a2, confirmar_troca=self.prof_a2.perfil.pk))
+        self.assertRedirects(resposta, tela)
+        self.client.force_login(self.prof_a2)
+        self.assertNotContains(self.client.get(tela), "Trocar professor(a)")
+
+    def test_desativar_professor_com_turmas_ativas_pede_confirmacao(self):
+        url = reverse("escola:professor_ativo", args=[self.prof_a.perfil.pk])
+        resposta = self.client.post(url)
+        self.assertContains(resposta, "Desativar mesmo assim")
+        self.assertContains(resposta, "3º ano A")
+        self.assertContains(resposta, f'href="{self.url}?de=turma"')
+        self.prof_a.refresh_from_db()
+        self.assertTrue(self.prof_a.is_active)
+        resposta = self.client.post(url, {"confirmar": "1"}, follow=True)
+        self.assertContains(resposta, "Falta trocar o professor(a) destas turmas")
+        self.prof_a.refresh_from_db()
+        self.assertFalse(self.prof_a.is_active)
+        self.assertContains(self.client.get(reverse("escola:turmas")), "(desativado)")
+
+    def test_desativar_professor_sem_turmas_ativas_e_direto(self):
+        self.turma_a.ativa = False
+        self.turma_a.save()
+        self.client.post(reverse("escola:professor_ativo", args=[self.prof_a.perfil.pk]))
+        self.prof_a.refresh_from_db()
+        self.assertFalse(self.prof_a.is_active)
+
+    def test_lista_de_professores_mostra_turmas_ativas(self):
+        self.assertContains(self.client.get(reverse("escola:professores")), "<th>Turmas ativas</th>", html=False)
+
+
+class HistoricoProfessorTurmaModelTests(TestCase):
+    def test_turma_nova_com_professor_abre_o_historico(self):
+        escola = Escola.objects.create(nome="E")
+        prof = criar_conta("p@e.com", Perfil.PROFESSOR, escola)
+        turma = Turma.objects.create(escola=escola, nome="1º A", professor=prof.perfil)
+        self.assertEqual(HistoricoProfessorTurma.objects.get(turma=turma).professor, prof.perfil)
+        Turma.objects.create(escola=escola, nome="2º A")  # sem professor: nada no histórico
+        self.assertEqual(HistoricoProfessorTurma.objects.count(), 1)
+
+    def test_troca_pelo_django_admin_entra_no_historico(self):
+        escola = Escola.objects.create(nome="E")
+        prof = criar_conta("p@e.com", Perfil.PROFESSOR, escola)
+        prof2 = criar_conta("p2@e.com", Perfil.PROFESSOR, escola)
+        turma = Turma.objects.create(escola=escola, nome="1º A", professor=prof.perfil)
+        equipe = User.objects.create_superuser("equipe", password="senha-teste-123")
+        self.client.force_login(equipe)
+        url = reverse("admin:contas_turma_change", args=[turma.pk])
+        self.assertContains(self.client.get(url), "Histórico de professores")
+        self.client.post(url, {
+            "escola": escola.pk, "nome": "1º A", "ano_letivo": turma.ano_letivo, "professor": prof2.perfil.pk,
+            "ativa": "on",
+            "historico_professores-TOTAL_FORMS": "1", "historico_professores-INITIAL_FORMS": "1",
+            "historico_professores-MIN_NUM_FORMS": "0", "historico_professores-MAX_NUM_FORMS": "1000",
+            "historico_professores-0-id": turma.historico_professores.get().pk,
+            "historico_professores-0-turma": turma.pk,
+        })
+        atual = turma.historico_professores.first()
+        self.assertEqual((atual.professor, atual.alterado_por), (prof2.perfil, equipe))
 
 
 class TurmasDoProfessorTests(EscolasMixin, TestCase):
@@ -288,6 +431,7 @@ class TurmasDoAdminDaEscolaTests(EscolasMixin, TestCase):
         url = reverse("escola:turma_editar", args=[self.turma_a.pk])
         self.client.post(url, {
             "nome": "3º ano A", "ano_letivo": self.turma_a.ano_letivo, "professor": self.prof_a2.perfil.pk, "ativa": "on",
+            "confirmar_troca": self.prof_a2.perfil.pk,  # confirmação da troca (17/12/2026)
         })
         self.turma_a.refresh_from_db()
         self.assertEqual(self.turma_a.professor, self.prof_a2.perfil)

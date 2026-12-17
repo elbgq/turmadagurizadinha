@@ -6,6 +6,14 @@
 {% if turma %}<p>Desmarque "Ativa" para encerrar a turma no fim do ano letivo. Os alunos e o histórico continuam guardados.</p>{% endif %}
 
 <form class="form" method="post" novalidate>
+    {% if troca %}
+        {# Troca de professor: confirmação antes de salvar (17/12/2026). #}
+        <div class="mensagem mensagem--aviso escola-troca">
+            <p><strong>Confirme a troca do professor(a).</strong> {{ troca.texto }}</p>
+            <p>Nada do que já foi registrado é apagado. A troca fica no histórico de professores da turma.</p>
+        </div>
+        <input type="hidden" name="confirmar_troca" value="{{ troca.valor }}">
+    {% endif %}
     {# Campos em quadro, no estilo da tela Professores (19/11/2026). #}
     <div class="escola-quadros">
     <fieldset class="form__secao escola-quadro">
@@ -13,7 +21,7 @@
         {% include "escola/_form_campos.html" %}
     </fieldset>
     </div>
-    <button type="submit" class="btn">Salvar</button>
-    <a href="{% url 'escola:turmas' %}">Cancelar</a>
+    <button type="submit" class="btn">{% if troca %}Confirmar a troca e salvar{% else %}Salvar{% endif %}</button>
+    <a href="{% if voltar_para_turma %}{% url 'escola:turma' turma.pk %}{% else %}{% url 'escola:turmas' %}{% endif %}">Cancelar</a>
 </form>
 {% endblock %}
