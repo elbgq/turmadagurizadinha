@@ -215,6 +215,14 @@ Cada app tem seus próprios `templates/<app>/`, `models.py`, `views.py`, `urls.p
     - Migration `contas/0011`: move a permissão `cadastrar_alunos` do grupo Professor para o Admin da escola (e atualiza a descrição dela). O escopo (`contas/escopo.py`) passou a mostrar ao admin da escola os alunos da escola dele — nunca os resultados.
 
     Testes em `contas/tests.py`, `quiz/tests.py` e `escola/tests.py` (suíte com 254 testes). Não estava no cronograma original; ficou registrado aqui para a cliente ter ciência.
+
+    **Revisão (17/12/2026): troca do professor da turma.** Pedido do Eloi. Quem troca o professor de uma turma é o **Admin da escola**, em "Editar turma" (ou pelo botão **"Trocar professor(a)"** na tela da turma, que depois volta para ela). Os alunos e todo o histórico continuam na turma; o professor novo passa a ver a turma, os alunos e os relatórios com todo o histórico dos alunos, e o antigo perde o acesso na hora (nada do que ele registrou é apagado; as atividades lançadas por ele continuam com o nome dele). As permissões não mudam: vêm do papel, não da turma. O que foi acrescentado:
+    - **Confirmação da troca:** antes de salvar, a tela avisa quem perde e quem ganha o acesso ("Confirmar a troca e salvar"); depois, a mensagem repete quem saiu e quem entrou. Vale também para deixar a turma sem professor.
+    - **Histórico de professores da turma** (model `HistoricoProfessorTurma`, migration `contas/0012`): cada troca fica gravada com as datas (desde/até) e quem trocou, inclusive quando feita pelo Django Admin. Aparece no quadro "Professores desta turma", na tela da turma, e no Admin (só consulta). As turmas que já existiam começaram o histórico com o professor atual, desde a data de cadastro da turma.
+    - **Desativar professor com turmas ativas:** antes de desativar, o Admin da escola vê a lista das turmas ativas dele, cada uma com o atalho "Trocar professor(a)", e pode desativar mesmo assim; nesse caso, a turma mostra "(desativado)" ao lado do nome até a troca. A lista de professores ganhou a coluna "Turmas ativas".
+    - **Fora do escopo (decisão):** o professor antigo continuar vendo o período em que deu aula e turma com dois professores ao mesmo tempo.
+
+    Suíte com 315 testes.
 - [ ] **Fase 8 — Carga das 30 Obras** (2 semanas, em paralelo)
 - [ ] **Fase 9 — Testes e Ajustes** (1 semana)
 - [ ] **Fase 10 — Publicação** (3 dias)
