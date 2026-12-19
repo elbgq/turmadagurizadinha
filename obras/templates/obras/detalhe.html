@@ -31,11 +31,25 @@
     </div>
 
     <section class="obra-texto obra-texto--14" id="obra-texto">
+        {# Contorno de duas esferas no amarelo do menu, paradas, atrás do #}
+        {# texto: um no início, à esquerda, e outro no final, à direita #}
+        {# (pedido da cliente em 18/12/2026). #}
+        {# Só decoração; não sai na impressão. #}
+        <div class="esferas" aria-hidden="true">
+            <span class="esfera esfera--contorno esfera--obra-1"></span>
+            <span class="esfera esfera--contorno esfera--obra-2"></span>
+        </div>
         {# Sem <p> em volta do filtro |linebreaks: ele já gera os próprios #}
         {# parágrafos a partir das linhas em branco do texto (um <p> dentro #}
         {# de outro é inválido e atrapalhava o espaçamento entre parágrafos). #}
         {{ obra.texto_completo|linebreaks }}
     </section>
+{% else %}
+    {# Obra só com a figura: os contornos ficam no alto e no fim da página. #}
+    <div class="esferas" aria-hidden="true">
+        <span class="esfera esfera--contorno esfera--obra-1"></span>
+        <span class="esfera esfera--contorno esfera--obra-2"></span>
+    </div>
 {% endif %}
 
 {% if termos_glossario %}

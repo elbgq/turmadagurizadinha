@@ -1056,3 +1056,29 @@ class AjustesDezembroTests(TestCase):
         self.assertNotContains(resposta, "Data: ____")
         self.assertContains(resposta, "Imprimir atividades")
         self.assertContains(resposta, "Ao clicar no botão abaixo")
+
+
+class EsferasESonsTests(TestCase):
+    """Documento da cliente de 18/12/2026: esferas e sons."""
+
+    def setUp(self):
+        self.user = User.objects.create_user("prof@exemplo.com", password="senha-teste-123")
+        self.client.force_login(self.user)
+        self.obra = Obra.objects.create(titulo="Lenda", slug="lenda", publicada=True, texto_completo="Era uma vez.")
+
+    def test_home_tem_duas_esferas_cheias(self):
+        resposta = self.client.get(reverse("obras:home"))
+        self.assertContains(resposta, "esfera--cheia", count=2)
+        self.assertNotContains(resposta, "esfera--contorno")
+
+    def test_contorno_so_na_pagina_da_obra(self):
+        resposta = self.client.get(reverse("obras:detalhe", args=[self.obra.slug]))
+        self.assertContains(resposta, "esfera--contorno", count=2)
+        for rota in ("obras:obra_atividade", "obras:obra_quiz"):
+            self.assertNotContains(self.client.get(reverse(rota, args=[self.obra.slug])), "esfera")
+
+    def test_som_e_botao_de_ligar_em_todas_as_paginas(self):
+        resposta = self.client.get(reverse("obras:home"))
+        self.assertContains(resposta, "js/sons.js")
+        self.assertContains(resposta, "audio/clique.wav")
+        self.assertContains(resposta, "navbar__som")

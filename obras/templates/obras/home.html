@@ -2,6 +2,8 @@
 {% load static %}
 {% block title %}Turma da Gurizadinha — Início{% endblock %}
 
+{% block body_class %}pagina-home{% endblock %}
+
 {% block content %}
 
 {# Reunião com a cliente em 28/10/2026 ("BANNER PLATAFORMA - Layout (Site).pdf"): #}
@@ -19,6 +21,14 @@
 {# do divisor ondulado — sobrepõe um pouco a parte de baixo do banner. #}
 <img src="{% static 'img/home/divisoria.png' %}" alt="" class="divisoria-home">
 
+{# Esferas atrás dos cards (pedido da cliente em 18/12/2026): crescem um #}
+{# pouco quando o mouse passa na parte visível. Só decoração. #}
+<section class="obras-disponiveis">
+<div class="esferas" aria-hidden="true">
+    <span class="esfera esfera--cheia esfera--home-1"></span>
+    <span class="esfera esfera--cheia esfera--home-2"></span>
+</div>
+
 <h1 class="obras-disponiveis__titulo">Obras disponíveis</h1>
 
 {# Cadastro de conteúdo fora do Admin (ver README) — só aparece para quem #}
@@ -34,7 +44,8 @@
     {% for obra in obras %}
         <article class="obra-card">
             <div class="obra-card__imagem">
-                {# Imagem em 200 x 300 px (pedido da cliente, 11/12/2026). #}
+                {# Proporção de 200 x 300 px (pedido da cliente, 11/12/2026); #}
+                {# desde 18/12/2026 cresce junto com o card (base.css). #}
                 {% if obra.capa %}
                     <img src="{{ obra.capa.url }}" alt="Capa de {{ obra.titulo }}" width="200" height="300">
                 {% else %}
@@ -51,4 +62,5 @@
         <p>Nenhuma obra publicada ainda. Elas aparecerão aqui a partir da carga das 30 obras (Fase 8).</p>
     {% endfor %}
 </div>
+</section>
 {% endblock %}

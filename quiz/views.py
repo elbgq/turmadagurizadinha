@@ -2,9 +2,11 @@ import time
 
 from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
+from django.contrib.staticfiles import finders
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static
 
 from contas.models import Perfil
 from obras.models import Obra
@@ -126,6 +128,23 @@ def quiz_pergunta(request, obra_slug, n):
     })
 
 
+def _som_da_resposta(acertou):
+    """
+    Endereço do som de acerto ou de erro, ou None enquanto o arquivo não
+    existir: os sons serão enviados pela cliente (documento de
+    18/12/2026). Basta salvar static/audio/quiz-acerto.mp3 e
+    static/audio/quiz-erro.mp3. O ValueError cobre a produção sem o
+    collectstatic rodado depois de incluir os arquivos.
+    """
+    caminho = "audio/quiz-acerto.mp3" if acertou else "audio/quiz-erro.mp3"
+    if not finders.find(caminho):
+        return None
+    try:
+        return static(caminho)
+    except ValueError:
+        return None
+
+
 def quiz_resposta(request, obra_slug, n):
     """
     Tela depois do clique: CORRETO ou ERRADO, a alternativa certa em
@@ -145,6 +164,7 @@ def quiz_resposta(request, obra_slug, n):
         "obra": obra, "pergunta": pergunta, "n": n, "total": total,
         "acertou": resposta["correta"], "escolhida_id": resposta["alternativa"],
         "ultima": n == total,
+        "som": _som_da_resposta(resposta["correta"]),
     })
 
 

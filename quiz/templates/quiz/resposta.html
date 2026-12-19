@@ -4,7 +4,8 @@
 {% block body_class %}pagina-quadro{% endblock %}
 
 {% block content %}
-<section class="obra-glossario obra-quadro quiz-cartao">
+{# Som de acerto/erro (18/12/2026): tocado pelo static/js/sons.js ao abrir. #}
+<section class="obra-glossario obra-quadro quiz-cartao"{% if som %} data-som-ao-abrir="{{ som }}"{% endif %}>
     <p class="quiz-cartao__rotulo">{{ obra.titulo }} · <span class="quiz-cartao__contador">{{ n }}/{{ total }}</span></p>
     <p class="quiz-veredito {% if acertou %}quiz-veredito--correto{% else %}quiz-veredito--errado{% endif %}">
         {% if acertou %}CORRETO{% else %}ERRADO{% endif %}

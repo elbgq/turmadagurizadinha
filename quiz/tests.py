@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.contrib.auth.models import Group, User
 from django.test import TestCase
 from django.urls import reverse
@@ -253,6 +255,24 @@ class FluxoQuizTests(TestCase):
         self.assertContains(resposta, "CORRETO")
         self.assertContains(resposta, "Explicação da Pergunta um?")
         self.assertContains(resposta, self._url("pergunta", 2))
+
+    def test_som_de_acerto_e_de_erro(self):
+        # Sons da cliente (18/12/2026): o arquivo certo para cada resposta.
+        self._iniciar()
+        self.client.post(self._url("pergunta", 1), {"alternativa": self.alts1[0].pk})
+        self.client.post(self._url("pergunta", 2), {"alternativa": self.alts2[1].pk})
+        with patch("quiz.views.finders.find", return_value="existe"), \
+                patch("quiz.views.static", side_effect=lambda caminho: f"/static/{caminho}"):
+            self.assertContains(self.client.get(self._url("resposta", 1)), 'data-som-ao-abrir="/static/audio/quiz-acerto.mp3"')
+            self.assertContains(self.client.get(self._url("resposta", 2)), 'data-som-ao-abrir="/static/audio/quiz-erro.mp3"')
+
+    def test_sem_o_arquivo_de_som_a_resposta_abre_em_silencio(self):
+        self._iniciar()
+        self.client.post(self._url("pergunta", 1), {"alternativa": self.alts1[0].pk})
+        with patch("quiz.views.finders.find", return_value=None):
+            resposta = self.client.get(self._url("resposta", 1))
+        self.assertContains(resposta, "CORRETO")
+        self.assertNotContains(resposta, "data-som-ao-abrir")
 
     def test_resposta_errada_mostra_errado_e_a_mesma_explicacao(self):
         self._iniciar()

@@ -61,6 +61,9 @@
                 <a href="{% url 'contas:login' %}">Entrar</a>
                 <a href="{% url 'contas:solicitar_acesso' %}">Solicitar acesso</a>
             {% endif %}
+            {# Liga/desliga os sons (18/12/2026), para uso em sala de aula. #}
+            {# Escondido até o static/js/sons.js assumir (sem JS não há som). #}
+            <button type="button" class="navbar__som" aria-pressed="true" hidden>Som: ligado</button>
         </div>
     </details>
 </nav>

@@ -30,6 +30,10 @@
 
     {% include "partials/footer.html" %}
 
+    {# Sons do site (pedido da cliente em 18/12/2026): clique nos botões e, #}
+    {# no quiz, acerto/erro. Liga/desliga no menu "⋯" (navbar.html). #}
+    <script src="{% static 'js/sons.js' %}{% if debug %}?v={% now 'U' %}{% endif %}" data-clique="{% static 'audio/clique.wav' %}" defer></script>
+
     {% block extra_js %}{% endblock %}
 </body>
 </html>

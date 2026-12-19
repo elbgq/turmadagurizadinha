@@ -83,6 +83,16 @@ a:hover {
     background: var(--cor-destaque);
 }
 
+/* No celular os links não cabiam numa linha e o "⋯" (Sair, Som) ficava
+   fora da tela: passam para a linha de baixo (18/12/2026). */
+@media (max-width: 600px) {
+    .navbar {
+        flex-wrap: wrap;
+        gap: 0.6rem 1.2rem;
+        padding: 0.8rem 1rem;
+    }
+}
+
 .navbar__brand {
     display: flex;
     align-items: center;
@@ -189,7 +199,8 @@ a:hover {
     margin: 0;
 }
 
-.navbar__sair button {
+.navbar__sair button,
+.navbar__som {
     background: none;
     border: none;
     padding: 0;
@@ -592,6 +603,125 @@ a:hover {
     }
 }
 
+/* Home mais larga que as outras páginas (pedido do Eloi em 18/12/2026:
+   sobrava uma faixa grande nas laterais dos cards). Antes: 1200px. */
+.pagina-home .container {
+    width: 100%;
+    max-width: calc(1400px + 8vw);
+    padding-left: max(2rem, 4vw);
+    padding-right: max(2rem, 4vw);
+}
+
+/* Esferas decorativas (documento da cliente de 18/12/2026), atrás do
+   conteúdo: cheias, na cor dos botões, na Home; só o contorno, no amarelo
+   do menu e paradas, na página da obra. A camada .esferas tem a largura
+   da tela e corta o que passa das bordas (sem criar rolagem lateral). */
+.esferas {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    overflow: hidden;
+    overflow: clip;
+}
+
+.esfera {
+    position: absolute;
+    aspect-ratio: 1;
+    border-radius: 50%;
+}
+
+.esfera--cheia {
+    background: var(--cor-azul-ciano);
+    transition: transform 0.4s ease;
+}
+
+.esfera--contorno {
+    border: 10px solid var(--cor-destaque);
+}
+
+.obras-disponiveis {
+    position: relative;
+    isolation: isolate;
+}
+
+.obras-disponiveis .esferas {
+    top: -4rem;
+    bottom: -2rem;
+}
+
+/* O título e os vãos da grade ficam por cima das esferas: deixam o mouse
+   passar, para o efeito valer em toda a parte visível delas. */
+.obras-disponiveis > :not(.esferas) {
+    pointer-events: none;
+}
+
+.obras-disponiveis .obra-card,
+.obras-disponiveis a {
+    pointer-events: auto;
+}
+
+.esfera--home-1 {
+    width: min(78vw, 1150px);
+    top: 3.5rem; /* folga para crescer 6% sem ser cortada */
+    left: -17vw;
+}
+
+.esfera--home-2 {
+    width: min(78vw, 1150px);
+    top: 53rem;
+    right: -12vw;
+}
+
+@media (hover: hover) {
+    .esfera--cheia:hover {
+        transform: scale(1.06);
+    }
+}
+
+/* Página da obra (18/12/2026): um contorno começa no início do texto, à
+   esquerda, e o outro termina no final do texto, à direita. Num texto
+   curto, passam por trás da imagem e do glossário, mas não da área da
+   página. */
+.pagina-obra .container {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    overflow: visible clip;
+}
+
+.pagina-obra .obra-texto {
+    position: relative;
+}
+
+.pagina-obra .esferas {
+    overflow: clip visible;
+}
+
+.esfera--contorno {
+    width: min(56vw, 900px);
+}
+
+.esfera--obra-1 { top: 0; left: -10vw; }
+.esfera--obra-2 { bottom: 0; right: -10vw; }
+
+@media (max-width: 600px) {
+    .esfera--contorno { width: 100vw; }
+    .esfera--obra-1 { left: -55vw; }
+    .esfera--obra-2 { right: -55vw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .esfera--cheia { transition: none; }
+    .esfera--cheia:hover { transform: none; }
+}
+
+@media print {
+    .esferas { display: none; }
+}
+
 /* Cards da Home (ajuste de 01/10/2026): retangulares, com as linhas
    levemente convexas (não mais o formato ovalado/"amendoado" da
    primeira versão, que a cliente achou parecido com ovo de páscoa — ver
@@ -612,10 +742,10 @@ a:hover {
 
 .obra-card:hover {
     box-shadow: 0 6px 14px rgba(0, 0, 0, 0.15);
-    transform: translateY(-2px);
+    transform: translateY(-4px);
 }
 
-/* Imagem do card em 200 x 300 px (largura x altura), centralizada no
+/* Imagem do card na proporção 200 x 300 (largura x altura), centralizada no
    topo do card — pedido da cliente em 11/12/2026 ("Início - Obras.pdf").
    Antes ocupava toda a largura do card com 230px de altura. Uma imagem
    enviada em outra proporção é recortada (object-fit: cover) para
@@ -629,7 +759,9 @@ a:hover {
 
 .obra-card__imagem img,
 .obra-card__sem-imagem {
-    width: 200px;
+    /* 18/12/2026: de 200px fixos para até 260px (260 x 390), para crescer
+       junto com os cards mais largos, na mesma proporção. */
+    width: 260px;
     max-width: 100%;
     height: auto;
     aspect-ratio: 2 / 3;
