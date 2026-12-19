@@ -735,14 +735,23 @@ a:hover {
     overflow: hidden;
     background: var(--cor-card);
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.10);
-    transition: box-shadow 0.15s ease, transform 0.15s ease;
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
     display: flex;
     flex-direction: column;
 }
 
-.obra-card:hover {
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.15);
-    transform: translateY(-4px);
+/* O card se expande 8% com o mouse (pedido do Eloi em 18/12/2026); passa
+   por cima dos vizinhos, sem empurrá-los. Só onde há mouse. */
+@media (hover: hover) {
+    .obra-card:hover {
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.15);
+        transform: translateY(-4px) scale(1.08);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .obra-card { transition: none; }
+    .obra-card:hover { transform: none; }
 }
 
 /* Imagem do card na proporção 200 x 300 (largura x altura), centralizada no
